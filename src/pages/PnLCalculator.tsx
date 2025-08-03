@@ -18,7 +18,8 @@ interface PnLData {
   endDateEquity: number;
   totalDeposits: number;
   totalWithdrawals: number;
-  totalCredits: number;
+  startDateCredit: number;
+  endDateCredit: number;
   totalPnL: number;
 }
 
@@ -295,14 +296,15 @@ export default function PnLCalculator() {
                   <TableHead>End Date Equity</TableHead>
                   <TableHead>Total Deposits</TableHead>
                   <TableHead>Total Withdrawals</TableHead>
-                  <TableHead>Total Credits</TableHead>
+                  <TableHead>Start Date Credit</TableHead>
+                  <TableHead>End Date Credit</TableHead>
                   <TableHead>Total PnL</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredData.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={9} className="h-24 text-center text-muted-foreground">
+                    <TableCell colSpan={10} className="h-24 text-center text-muted-foreground">
                       No data available. Upload Excel files to view PnL calculations.
                     </TableCell>
                   </TableRow>
@@ -316,7 +318,8 @@ export default function PnLCalculator() {
                       <TableCell>${row.endDateEquity.toLocaleString()}</TableCell>
                       <TableCell>${row.totalDeposits.toLocaleString()}</TableCell>
                       <TableCell>${row.totalWithdrawals.toLocaleString()}</TableCell>
-                      <TableCell>${row.totalCredits.toLocaleString()}</TableCell>
+                      <TableCell>${row.startDateCredit.toLocaleString()}</TableCell>
+                      <TableCell>${row.endDateCredit.toLocaleString()}</TableCell>
                       <TableCell className={cn(
                         "font-medium",
                         row.totalPnL >= 0 ? "text-green-600" : "text-red-600"
