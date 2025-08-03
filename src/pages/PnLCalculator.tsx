@@ -6,17 +6,21 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export default function PnLCalculator() {
-  const [equityFile, setEquityFile] = useState<File | null>(null);
+  const [startEquityFile, setStartEquityFile] = useState<File | null>(null);
+  const [endEquityFile, setEndEquityFile] = useState<File | null>(null);
   const [depositsFile, setDepositsFile] = useState<File | null>(null);
   const [creditsFile, setCreditsFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState<{[key: string]: boolean}>({});
 
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>, type: 'equity' | 'deposits' | 'credits') => {
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>, type: 'startEquity' | 'endEquity' | 'deposits' | 'credits') => {
     const selectedFile = event.target.files?.[0];
     if (selectedFile) {
       switch(type) {
-        case 'equity':
-          setEquityFile(selectedFile);
+        case 'startEquity':
+          setStartEquityFile(selectedFile);
+          break;
+        case 'endEquity':
+          setEndEquityFile(selectedFile);
           break;
         case 'deposits':
           setDepositsFile(selectedFile);
@@ -28,8 +32,23 @@ export default function PnLCalculator() {
     }
   };
 
-  const processFile = async (type: 'equity' | 'deposits' | 'credits') => {
-    const file = type === 'equity' ? equityFile : type === 'deposits' ? depositsFile : creditsFile;
+  const processFile = async (type: 'startEquity' | 'endEquity' | 'deposits' | 'credits') => {
+    let file;
+    switch(type) {
+      case 'startEquity':
+        file = startEquityFile;
+        break;
+      case 'endEquity':
+        file = endEquityFile;
+        break;
+      case 'deposits':
+        file = depositsFile;
+        break;
+      case 'credits':
+        file = creditsFile;
+        break;
+    }
+    
     if (!file) return;
     
     setUploading(prev => ({...prev, [type]: true}));
@@ -45,35 +64,35 @@ export default function PnLCalculator() {
         <p className="text-muted-foreground">Upload Excel files to calculate your profit and loss</p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Equity Data Upload */}
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        {/* Start Date Equity Upload */}
         <Card className="border-border bg-trading-panel">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <FileSpreadsheet className="h-5 w-5" />
-              Equity Data
+              Start Date Equity
             </CardTitle>
             <CardDescription>
-              Upload Excel file with equity information
+              Upload Excel file with start date equity information
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="equity-file">Excel File</Label>
+              <Label htmlFor="start-equity-file">Excel File</Label>
               <div className="flex items-center gap-2">
                 <Input
-                  id="equity-file"
+                  id="start-equity-file"
                   type="file"
                   accept=".xlsx,.xls,.csv"
-                  onChange={(e) => handleFileUpload(e, 'equity')}
+                  onChange={(e) => handleFileUpload(e, 'startEquity')}
                   className="flex-1"
                 />
                 <Button
-                  onClick={() => processFile('equity')}
-                  disabled={!equityFile || uploading.equity}
+                  onClick={() => processFile('startEquity')}
+                  disabled={!startEquityFile || uploading.startEquity}
                   size="sm"
                 >
-                  {uploading.equity ? (
+                  {uploading.startEquity ? (
                     <div className="flex items-center gap-2">
                       <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
                       Processing
@@ -88,12 +107,67 @@ export default function PnLCalculator() {
               </div>
             </div>
 
-            {equityFile && (
+            {startEquityFile && (
               <div className="p-3 bg-muted rounded-lg">
                 <p className="text-sm font-medium">Selected File:</p>
-                <p className="text-sm text-muted-foreground">{equityFile.name}</p>
+                <p className="text-sm text-muted-foreground">{startEquityFile.name}</p>
                 <p className="text-xs text-muted-foreground">
-                  Size: {(equityFile.size / 1024 / 1024).toFixed(2)} MB
+                  Size: {(startEquityFile.size / 1024 / 1024).toFixed(2)} MB
+                </p>
+              </div>
+            )}
+
+          </CardContent>
+        </Card>
+
+        {/* End Date Equity Upload */}
+        <Card className="border-border bg-trading-panel">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <FileSpreadsheet className="h-5 w-5" />
+              End Date Equity
+            </CardTitle>
+            <CardDescription>
+              Upload Excel file with end date equity information
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="end-equity-file">Excel File</Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="end-equity-file"
+                  type="file"
+                  accept=".xlsx,.xls,.csv"
+                  onChange={(e) => handleFileUpload(e, 'endEquity')}
+                  className="flex-1"
+                />
+                <Button
+                  onClick={() => processFile('endEquity')}
+                  disabled={!endEquityFile || uploading.endEquity}
+                  size="sm"
+                >
+                  {uploading.endEquity ? (
+                    <div className="flex items-center gap-2">
+                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                      Processing
+                    </div>
+                  ) : (
+                    <>
+                      <Upload className="h-4 w-4 mr-2" />
+                      Process
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+
+            {endEquityFile && (
+              <div className="p-3 bg-muted rounded-lg">
+                <p className="text-sm font-medium">Selected File:</p>
+                <p className="text-sm text-muted-foreground">{endEquityFile.name}</p>
+                <p className="text-xs text-muted-foreground">
+                  Size: {(endEquityFile.size / 1024 / 1024).toFixed(2)} MB
                 </p>
               </div>
             )}
