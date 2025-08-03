@@ -1,9 +1,24 @@
 import { useState } from "react";
-import { Upload, FileSpreadsheet } from "lucide-react";
+import { Upload, FileSpreadsheet, Search, Calendar } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar as CalendarComponent } from "@/components/ui/calendar";
+import { format } from "date-fns";
+import { cn } from "@/lib/utils";
+
+interface PnLData {
+  login: string;
+  startDateEquity: number;
+  endDateEquity: number;
+  totalDeposits: number;
+  totalWithdrawals: number;
+  totalCredits: number;
+  totalPnL: number;
+}
 
 export default function PnLCalculator() {
   const [startEquityFile, setStartEquityFile] = useState<File | null>(null);
@@ -11,6 +26,12 @@ export default function PnLCalculator() {
   const [depositsFile, setDepositsFile] = useState<File | null>(null);
   const [creditsFile, setCreditsFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState<{[key: string]: boolean}>({});
+  
+  // Table data and filters
+  const [pnlData, setPnlData] = useState<PnLData[]>([]);
+  const [loginFilter, setLoginFilter] = useState("");
+  const [startDateFilter, setStartDateFilter] = useState<Date>();
+  const [endDateFilter, setEndDateFilter] = useState<Date>();
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>, type: 'startEquity' | 'endEquity' | 'deposits' | 'credits') => {
     const selectedFile = event.target.files?.[0];
@@ -56,6 +77,12 @@ export default function PnLCalculator() {
     await new Promise(resolve => setTimeout(resolve, 2000)); // Simulate processing
     setUploading(prev => ({...prev, [type]: false}));
   };
+
+  // Filter data based on search criteria
+  const filteredData = pnlData.filter(item => {
+    const matchesLogin = loginFilter === "" || item.login.toLowerCase().includes(loginFilter.toLowerCase());
+    return matchesLogin;
+  });
 
   return (
     <div className="space-y-6">
@@ -285,6 +312,131 @@ export default function PnLCalculator() {
           </CardContent>
         </Card>
       </div>
+
+      {/* PnL Data Table */}
+      <Card className="border-border bg-trading-panel">
+        <CardHeader>
+          <CardTitle>PnL Data Overview</CardTitle>
+          <CardDescription>
+            View and filter calculated profit and loss data
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {/* Filters */}
+          <div className="flex flex-col sm:flex-row gap-4">
+            <div className="flex-1">
+              <Label htmlFor="login-filter">Search by Login</Label>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  id="login-filter"
+                  placeholder="Enter login to search..."
+                  value={loginFilter}
+                  onChange={(e) => setLoginFilter(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
+            </div>
+            
+            <div className="flex-1">
+              <Label>Start Date Filter</Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className={cn(
+                      "w-full justify-start text-left font-normal",
+                      !startDateFilter && "text-muted-foreground"
+                    )}
+                  >
+                    <Calendar className="mr-2 h-4 w-4" />
+                    {startDateFilter ? format(startDateFilter, "PPP") : "Pick start date"}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <CalendarComponent
+                    mode="single"
+                    selected={startDateFilter}
+                    onSelect={setStartDateFilter}
+                    initialFocus
+                    className="p-3 pointer-events-auto"
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
+            
+            <div className="flex-1">
+              <Label>End Date Filter</Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className={cn(
+                      "w-full justify-start text-left font-normal",
+                      !endDateFilter && "text-muted-foreground"
+                    )}
+                  >
+                    <Calendar className="mr-2 h-4 w-4" />
+                    {endDateFilter ? format(endDateFilter, "PPP") : "Pick end date"}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <CalendarComponent
+                    mode="single"
+                    selected={endDateFilter}
+                    onSelect={setEndDateFilter}
+                    initialFocus
+                    className="p-3 pointer-events-auto"
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
+          </div>
+
+          {/* Data Table */}
+          <div className="border rounded-lg">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Login</TableHead>
+                  <TableHead>Start Date Equity</TableHead>
+                  <TableHead>End Date Equity</TableHead>
+                  <TableHead>Total Deposits</TableHead>
+                  <TableHead>Total Withdrawals</TableHead>
+                  <TableHead>Total Credits</TableHead>
+                  <TableHead>Total PnL</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredData.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
+                      No data available. Upload Excel files to view PnL calculations.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filteredData.map((row, index) => (
+                    <TableRow key={index}>
+                      <TableCell className="font-medium">{row.login}</TableCell>
+                      <TableCell>${row.startDateEquity.toLocaleString()}</TableCell>
+                      <TableCell>${row.endDateEquity.toLocaleString()}</TableCell>
+                      <TableCell>${row.totalDeposits.toLocaleString()}</TableCell>
+                      <TableCell>${row.totalWithdrawals.toLocaleString()}</TableCell>
+                      <TableCell>${row.totalCredits.toLocaleString()}</TableCell>
+                      <TableCell className={cn(
+                        "font-medium",
+                        row.totalPnL >= 0 ? "text-green-600" : "text-red-600"
+                      )}>
+                        ${row.totalPnL.toLocaleString()}
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
