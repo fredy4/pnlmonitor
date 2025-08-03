@@ -98,17 +98,6 @@ export default function PnLCalculator() {
               </div>
             )}
 
-            <div className="space-y-2">
-              <h4 className="font-medium text-sm">Required Columns:</h4>
-              <div className="space-y-1">
-                <div className="p-2 bg-muted rounded text-sm">
-                  <strong>Start Date Equity:</strong> Account equity at period start
-                </div>
-                <div className="p-2 bg-muted rounded text-sm">
-                  <strong>End Date Equity:</strong> Account equity at period end
-                </div>
-              </div>
-            </div>
           </CardContent>
         </Card>
 
@@ -164,20 +153,6 @@ export default function PnLCalculator() {
               </div>
             )}
 
-            <div className="space-y-2">
-              <h4 className="font-medium text-sm">Required Columns:</h4>
-              <div className="space-y-1">
-                <div className="p-2 bg-muted rounded text-sm">
-                  <strong>Date:</strong> Transaction date
-                </div>
-                <div className="p-2 bg-muted rounded text-sm">
-                  <strong>Type:</strong> Deposit or Withdrawal
-                </div>
-                <div className="p-2 bg-muted rounded text-sm">
-                  <strong>Amount:</strong> Transaction amount
-                </div>
-              </div>
-            </div>
           </CardContent>
         </Card>
 
@@ -233,20 +208,6 @@ export default function PnLCalculator() {
               </div>
             )}
 
-            <div className="space-y-2">
-              <h4 className="font-medium text-sm">Required Columns:</h4>
-              <div className="space-y-1">
-                <div className="p-2 bg-muted rounded text-sm">
-                  <strong>Date:</strong> Credit date
-                </div>
-                <div className="p-2 bg-muted rounded text-sm">
-                  <strong>Credit Type:</strong> Type of credit received
-                </div>
-                <div className="p-2 bg-muted rounded text-sm">
-                  <strong>Amount:</strong> Credit amount
-                </div>
-              </div>
-            </div>
           </CardContent>
         </Card>
       </div>
