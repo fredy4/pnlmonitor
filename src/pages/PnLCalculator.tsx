@@ -213,6 +213,48 @@ export default function PnLCalculator() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          {/* Summary Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <Card className="border-border bg-trading-panel">
+              <CardContent className="p-4">
+                <div className="text-sm text-muted-foreground">Total Deposits</div>
+                <div className="text-2xl font-bold">
+                  USD {pnlData.reduce((sum, row) => sum + row.totalDeposits, 0).toLocaleString()}
+                </div>
+              </CardContent>
+            </Card>
+            
+            <Card className="border-border bg-trading-panel">
+              <CardContent className="p-4">
+                <div className="text-sm text-muted-foreground">Total Withdrawals</div>
+                <div className="text-2xl font-bold">
+                  USD {pnlData.reduce((sum, row) => sum + row.totalWithdrawals, 0).toLocaleString()}
+                </div>
+              </CardContent>
+            </Card>
+            
+            <Card className="border-border bg-trading-panel">
+              <CardContent className="p-4">
+                <div className="text-sm text-muted-foreground">Total Credit</div>
+                <div className="text-2xl font-bold">
+                  USD {pnlData.reduce((sum, row) => sum + (row.endDateCredit - row.startDateCredit), 0).toLocaleString()}
+                </div>
+              </CardContent>
+            </Card>
+            
+            <Card className="border-border bg-trading-panel">
+              <CardContent className="p-4">
+                <div className="text-sm text-muted-foreground">Total PnL</div>
+                <div className={cn(
+                  "text-2xl font-bold",
+                  pnlData.reduce((sum, row) => sum + row.totalPnL, 0) >= 0 ? "text-green-600" : "text-red-600"
+                )}>
+                  USD {pnlData.reduce((sum, row) => sum + row.totalPnL, 0).toLocaleString()}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
           {/* Filters */}
           <div className="flex flex-col sm:flex-row gap-4">
             <div className="flex-1">
