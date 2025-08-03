@@ -58,9 +58,9 @@ const Index = () => {
             
             <main className="flex-1 p-6">
               <Routes>
+                <Route path="/" element={<Dashboard />} />
                 <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/pnl-calculator" element={<PnLCalculator />} />
-                <Route path="/" element={<Dashboard />} />
               </Routes>
             </main>
           </div>
