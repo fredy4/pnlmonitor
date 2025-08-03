@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils";
 
 interface PnLData {
   login: string;
+  from: string;
+  to: string;
   startDateEquity: number;
   endDateEquity: number;
   totalDeposits: number;
@@ -287,6 +289,8 @@ export default function PnLCalculator() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Login</TableHead>
+                  <TableHead>From</TableHead>
+                  <TableHead>To</TableHead>
                   <TableHead>Start Date Equity</TableHead>
                   <TableHead>End Date Equity</TableHead>
                   <TableHead>Total Deposits</TableHead>
@@ -298,7 +302,7 @@ export default function PnLCalculator() {
               <TableBody>
                 {filteredData.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
+                    <TableCell colSpan={9} className="h-24 text-center text-muted-foreground">
                       No data available. Upload Excel files to view PnL calculations.
                     </TableCell>
                   </TableRow>
@@ -306,6 +310,8 @@ export default function PnLCalculator() {
                   filteredData.map((row, index) => (
                     <TableRow key={index}>
                       <TableCell className="font-medium">{row.login}</TableCell>
+                      <TableCell>{row.from}</TableCell>
+                      <TableCell>{row.to}</TableCell>
                       <TableCell>${row.startDateEquity.toLocaleString()}</TableCell>
                       <TableCell>${row.endDateEquity.toLocaleString()}</TableCell>
                       <TableCell>${row.totalDeposits.toLocaleString()}</TableCell>
