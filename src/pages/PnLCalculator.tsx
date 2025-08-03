@@ -217,7 +217,7 @@ export default function PnLCalculator() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
             <Card className="border-border bg-trading-panel">
               <CardContent className="p-4">
-                <div className="text-sm text-muted-foreground">Total Deposits</div>
+                <div className="text-sm text-muted-foreground">Net Deposits</div>
                 <div className="text-2xl font-bold">
                   USD {pnlData.reduce((sum, row) => sum + row.totalDeposits, 0).toLocaleString()}
                 </div>
@@ -226,7 +226,7 @@ export default function PnLCalculator() {
             
             <Card className="border-border bg-trading-panel">
               <CardContent className="p-4">
-                <div className="text-sm text-muted-foreground">Total Withdrawals</div>
+                <div className="text-sm text-muted-foreground">Net Withdrawals</div>
                 <div className="text-2xl font-bold">
                   USD {pnlData.reduce((sum, row) => sum + row.totalWithdrawals, 0).toLocaleString()}
                 </div>
@@ -235,7 +235,7 @@ export default function PnLCalculator() {
             
             <Card className="border-border bg-trading-panel">
               <CardContent className="p-4">
-                <div className="text-sm text-muted-foreground">Total Credit</div>
+                <div className="text-sm text-muted-foreground">Net Credit</div>
                 <div className="text-2xl font-bold">
                   USD {pnlData.reduce((sum, row) => sum + (row.endDateCredit - row.startDateCredit), 0).toLocaleString()}
                 </div>
@@ -244,7 +244,7 @@ export default function PnLCalculator() {
             
             <Card className="border-border bg-trading-panel">
               <CardContent className="p-4">
-                <div className="text-sm text-muted-foreground">Total PnL</div>
+                <div className="text-sm text-muted-foreground">Net PnL</div>
                 <div className={cn(
                   "text-2xl font-bold",
                   pnlData.reduce((sum, row) => sum + row.totalPnL, 0) >= 0 ? "text-green-600" : "text-red-600"
