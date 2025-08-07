@@ -362,7 +362,7 @@ export default function PnLCalculator() {
               <CardContent className="p-4">
                 <div className="text-sm text-muted-foreground">Net Credit</div>
                 <div className="text-2xl font-bold">
-                  USD {pnlData.reduce((sum, row) => sum + (row.endDateCredit - row.startDateCredit), 0).toLocaleString()}
+                  USD {pnlData.reduce((sum, row) => sum + row.endDateCredit, 0).toLocaleString()}
                 </div>
               </CardContent>
             </Card>
