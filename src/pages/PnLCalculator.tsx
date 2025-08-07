@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Upload, FileSpreadsheet, Search, Calendar, AlertCircle } from "lucide-react";
+import { Upload, FileSpreadsheet, Search, Calendar, AlertCircle, Download } from "lucide-react";
 import * as XLSX from 'xlsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -175,6 +175,42 @@ export default function PnLCalculator() {
     setModalData(filtered);
     setModalTitle(`${type === 'deposits' ? 'Deposits' : 'Withdrawals'} for Login: ${login}`);
     setModalOpen(true);
+  };
+
+  const downloadExcel = () => {
+    if (pnlData.length === 0) return;
+
+    // Prepare data for Excel export
+    const excelData = pnlData.map(row => ({
+      'Login': row.login,
+      'From': row.from,
+      'To': row.to,
+      'Start Date Equity': row.startDateEquity,
+      'End Date Equity': row.endDateEquity,
+      'Total Deposits': row.totalDeposits,
+      'Total Withdrawals': row.totalWithdrawals,
+      'Start Date Credit': row.startDateCredit,
+      'End Date Credit': row.endDateCredit,
+      'Total PnL': row.totalPnL
+    }));
+
+    // Create workbook and worksheet
+    const workbook = XLSX.utils.book_new();
+    const worksheet = XLSX.utils.json_to_sheet(excelData);
+
+    // Auto-adjust column widths
+    const colWidths = Object.keys(excelData[0] || {}).map(key => ({ wch: Math.max(key.length, 15) }));
+    worksheet['!cols'] = colWidths;
+
+    // Add worksheet to workbook
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'PnL Data');
+
+    // Generate filename with current date
+    const date = new Date().toISOString().split('T')[0];
+    const filename = `PnL_Data_${date}.xlsx`;
+
+    // Download the file
+    XLSX.writeFile(workbook, filename);
   };
 
   const processExcelFile = async (file: File): Promise<any[]> => {
@@ -369,10 +405,24 @@ export default function PnLCalculator() {
       {/* PnL Data Table */}
       <Card className="border-border bg-trading-panel">
         <CardHeader>
-          <CardTitle>PnL Data Overview</CardTitle>
-          <CardDescription>
-            View and filter calculated profit and loss data
-          </CardDescription>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle>PnL Data Overview</CardTitle>
+              <CardDescription>
+                View and filter calculated profit and loss data
+              </CardDescription>
+            </div>
+            <Button
+              onClick={downloadExcel}
+              disabled={pnlData.length === 0}
+              variant="outline"
+              size="sm"
+              className="flex items-center gap-2"
+            >
+              <Download className="h-4 w-4" />
+              Download Excel
+            </Button>
+          </div>
         </CardHeader>
         <CardContent className="space-y-4">
           {/* Summary Cards */}
