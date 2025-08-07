@@ -108,25 +108,17 @@ export default function PnLCalculator() {
       const uniqueLogins = [...new Set(endEquityData.map((row: any) => row.Login).filter(Boolean))];
       
       const processedData: PnLData[] = uniqueLogins.map(login => {
-        // Find oldest and newest dates across all sheets
-        const allDates = [
-          ...startEquityData.filter((row: any) => row.Login === login).map((row: any) => new Date(row.Date || row.date)),
-          ...endEquityData.filter((row: any) => row.Login === login).map((row: any) => new Date(row.Date || row.date)),
-          ...depositsData.filter((row: any) => row.Login === login).map((row: any) => new Date(row.Date || row.date))
-        ].filter(date => !isNaN(date.getTime()));
-        
-        const oldestDate = allDates.length > 0 ? new Date(Math.min(...allDates.map(d => d.getTime()))) : new Date();
-        const newestDate = allDates.length > 0 ? new Date(Math.max(...allDates.map(d => d.getTime()))) : new Date();
-        
-        // Get start date equity and credit
+        // Get start date equity and credit with time
         const startEquityRow = startEquityData.find((row: any) => row.Login === login);
         const startDateEquity = startEquityRow ? (parseFloat(startEquityRow.Equity) || 0) : 0;
         const startDateCredit = startEquityRow ? (parseFloat(startEquityRow.Credit) || 0) : 0;
+        const startTime = startEquityRow ? (startEquityRow.Time || '') : '';
         
-        // Get end date equity and credit
+        // Get end date equity and credit with time
         const endEquityRow = endEquityData.find((row: any) => row.Login === login);
         const endDateEquity = endEquityRow ? (parseFloat(endEquityRow.Equity) || 0) : 0;
         const endDateCredit = endEquityRow ? (parseFloat(endEquityRow.Credit) || 0) : 0;
+        const endTime = endEquityRow ? (endEquityRow.Time || '') : '';
         
         // Calculate deposits and withdrawals
         const loginDepositsData = depositsData.filter((row: any) => row.Login === login);
@@ -145,8 +137,8 @@ export default function PnLCalculator() {
         
         return {
           login: login.toString(),
-          from: oldestDate.toLocaleDateString(),
-          to: newestDate.toLocaleDateString(),
+          from: startTime,
+          to: endTime,
           startDateEquity,
           endDateEquity,
           totalDeposits,
