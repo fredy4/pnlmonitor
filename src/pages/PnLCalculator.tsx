@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Upload, FileSpreadsheet, Search, Calendar } from "lucide-react";
+import { Upload, FileSpreadsheet, Search, Calendar, AlertCircle } from "lucide-react";
+import * as XLSX from 'xlsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,6 +30,7 @@ export default function PnLCalculator() {
   const [depositsFile, setDepositsFile] = useState<File | null>(null);
   
   const [uploading, setUploading] = useState<{[key: string]: boolean}>({});
+  const [errors, setErrors] = useState<{[key: string]: string}>({});
   
   // Table data and filters
   const [pnlData, setPnlData] = useState<PnLData[]>([]);
@@ -54,12 +56,108 @@ export default function PnLCalculator() {
   };
 
   const processAllFiles = async () => {
-    if (!startEquityFile || !endEquityFile || !depositsFile) return;
+    // Clear previous errors
+    setErrors({});
+    
+    // Check if all files are uploaded
+    const newErrors: {[key: string]: string} = {};
+    if (!startEquityFile) newErrors.startEquity = "Please upload Start Date Equity file";
+    if (!endEquityFile) newErrors.endEquity = "Please upload End Date Equity file";
+    if (!depositsFile) newErrors.deposits = "Please upload Deposits & Withdrawals file";
+    
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      return;
+    }
     
     setUploading(prev => ({...prev, processing: true}));
-    // TODO: Implement Excel file processing logic
-    await new Promise(resolve => setTimeout(resolve, 2000)); // Simulate processing
+    
+    try {
+      // Process Excel files
+      const startEquityData = await processExcelFile(startEquityFile!);
+      const endEquityData = await processExcelFile(endEquityFile!);
+      const depositsData = await processExcelFile(depositsFile!);
+      
+      // Get unique logins from End Date Equity sheet
+      const uniqueLogins = [...new Set(endEquityData.map((row: any) => row.Login).filter(Boolean))];
+      
+      const processedData: PnLData[] = uniqueLogins.map(login => {
+        // Find oldest and newest dates across all sheets
+        const allDates = [
+          ...startEquityData.filter((row: any) => row.Login === login).map((row: any) => new Date(row.Date || row.date)),
+          ...endEquityData.filter((row: any) => row.Login === login).map((row: any) => new Date(row.Date || row.date)),
+          ...depositsData.filter((row: any) => row.Login === login).map((row: any) => new Date(row.Date || row.date))
+        ].filter(date => !isNaN(date.getTime()));
+        
+        const oldestDate = allDates.length > 0 ? new Date(Math.min(...allDates.map(d => d.getTime()))) : new Date();
+        const newestDate = allDates.length > 0 ? new Date(Math.max(...allDates.map(d => d.getTime()))) : new Date();
+        
+        // Get start date equity and credit
+        const startEquityRow = startEquityData.find((row: any) => row.Login === login);
+        const startDateEquity = startEquityRow ? (parseFloat(startEquityRow.Equity) || 0) : 0;
+        const startDateCredit = startEquityRow ? (parseFloat(startEquityRow.Credit) || 0) : 0;
+        
+        // Get end date equity and credit
+        const endEquityRow = endEquityData.find((row: any) => row.Login === login);
+        const endDateEquity = endEquityRow ? (parseFloat(endEquityRow.Equity) || 0) : 0;
+        const endDateCredit = endEquityRow ? (parseFloat(endEquityRow.Credit) || 0) : 0;
+        
+        // Calculate deposits and withdrawals
+        const loginDepositsData = depositsData.filter((row: any) => row.Login === login);
+        const totalDeposits = loginDepositsData
+          .map((row: any) => parseFloat(row.Amount) || 0)
+          .filter(amount => amount > 0)
+          .reduce((sum, amount) => sum + amount, 0);
+        
+        const totalWithdrawals = Math.abs(loginDepositsData
+          .map((row: any) => parseFloat(row.Amount) || 0)
+          .filter(amount => amount < 0)
+          .reduce((sum, amount) => sum + amount, 0));
+        
+        // Calculate Total PnL: (End Date Equity - Start Date Equity - Total Deposits) + Total Withdrawals
+        const totalPnL = (endDateEquity - startDateEquity - totalDeposits) + totalWithdrawals;
+        
+        return {
+          login: login.toString(),
+          from: oldestDate.toLocaleDateString(),
+          to: newestDate.toLocaleDateString(),
+          startDateEquity,
+          endDateEquity,
+          totalDeposits,
+          totalWithdrawals,
+          startDateCredit,
+          endDateCredit,
+          totalPnL
+        };
+      });
+      
+      setPnlData(processedData);
+    } catch (error) {
+      console.error('Error processing files:', error);
+      setErrors({ processing: 'Error processing files. Please check file format and try again.' });
+    }
+    
     setUploading(prev => ({...prev, processing: false}));
+  };
+
+  const processExcelFile = async (file: File): Promise<any[]> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target?.result as ArrayBuffer);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[firstSheetName];
+          const jsonData = XLSX.utils.sheet_to_json(worksheet);
+          resolve(jsonData);
+        } catch (error) {
+          reject(error);
+        }
+      };
+      reader.onerror = () => reject(new Error('Failed to read file'));
+      reader.readAsArrayBuffer(file);
+    });
   };
 
   // Filter data based on search criteria
@@ -108,6 +206,15 @@ export default function PnLCalculator() {
               </div>
             )}
 
+            {errors.startEquity && (
+              <div className="p-3 bg-destructive/10 rounded-lg border border-destructive/20">
+                <div className="flex items-center gap-2 text-destructive">
+                  <AlertCircle className="h-4 w-4" />
+                  <p className="text-sm font-medium">{errors.startEquity}</p>
+                </div>
+              </div>
+            )}
+
           </CardContent>
         </Card>
 
@@ -143,6 +250,15 @@ export default function PnLCalculator() {
               </div>
             )}
 
+            {errors.endEquity && (
+              <div className="p-3 bg-destructive/10 rounded-lg border border-destructive/20">
+                <div className="flex items-center gap-2 text-destructive">
+                  <AlertCircle className="h-4 w-4" />
+                  <p className="text-sm font-medium">{errors.endEquity}</p>
+                </div>
+              </div>
+            )}
+
           </CardContent>
         </Card>
 
@@ -175,6 +291,15 @@ export default function PnLCalculator() {
                 <p className="text-xs text-muted-foreground">
                   Size: {(depositsFile.size / 1024 / 1024).toFixed(2)} MB
                 </p>
+              </div>
+            )}
+
+            {errors.deposits && (
+              <div className="p-3 bg-destructive/10 rounded-lg border border-destructive/20">
+                <div className="flex items-center gap-2 text-destructive">
+                  <AlertCircle className="h-4 w-4" />
+                  <p className="text-sm font-medium">{errors.deposits}</p>
+                </div>
               </div>
             )}
 
