@@ -132,8 +132,8 @@ export default function PnLCalculator() {
           .filter(amount => amount < 0)
           .reduce((sum, amount) => sum + amount, 0));
         
-        // Calculate Total PnL: (End Date Equity - Start Date Equity - Total Deposits) + Total Withdrawals
-        const totalPnL = (endDateEquity - startDateEquity - totalDeposits) + totalWithdrawals;
+         // Calculate Total PnL: (End Date Equity - Start Date Equity - Total Deposits - End Date Credit) + Total Withdrawals
+         const totalPnL = (endDateEquity - startDateEquity - totalDeposits - endDateCredit) + totalWithdrawals;
         
         return {
           login: login.toString(),
