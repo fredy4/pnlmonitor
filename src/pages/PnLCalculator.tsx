@@ -24,6 +24,15 @@ interface PnLData {
   totalPnL: number;
 }
 
+interface TransactionEntry {
+  login: string;
+  name: string;
+  time: string;
+  comment: string;
+  amount: number;
+  currency: string;
+}
+
 export default function PnLCalculator() {
   const [startEquityFile, setStartEquityFile] = useState<File | null>(null);
   const [endEquityFile, setEndEquityFile] = useState<File | null>(null);
@@ -34,9 +43,15 @@ export default function PnLCalculator() {
   
   // Table data and filters
   const [pnlData, setPnlData] = useState<PnLData[]>([]);
+  const [transactionData, setTransactionData] = useState<TransactionEntry[]>([]);
   const [loginFilter, setLoginFilter] = useState("");
   const [startDateFilter, setStartDateFilter] = useState<Date>();
   const [endDateFilter, setEndDateFilter] = useState<Date>();
+  
+  // Modal state
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalData, setModalData] = useState<TransactionEntry[]>([]);
+  const [modalTitle, setModalTitle] = useState("");
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>, type: 'startEquity' | 'endEquity' | 'deposits') => {
     const selectedFile = event.target.files?.[0];
@@ -77,6 +92,17 @@ export default function PnLCalculator() {
       const startEquityData = await processExcelFile(startEquityFile!);
       const endEquityData = await processExcelFile(endEquityFile!);
       const depositsData = await processExcelFile(depositsFile!);
+      
+      // Store transaction data for modal display
+      const transactions: TransactionEntry[] = depositsData.map((row: any) => ({
+        login: row.Login?.toString() || '',
+        name: row.Name || '',
+        time: row.Time || row.Date || '',
+        comment: row.Comment || '',
+        amount: parseFloat(row.Amount) || 0,
+        currency: row.Currency || 'USD'
+      }));
+      setTransactionData(transactions);
       
       // Get unique logins from End Date Equity sheet
       const uniqueLogins = [...new Set(endEquityData.map((row: any) => row.Login).filter(Boolean))];
@@ -138,6 +164,17 @@ export default function PnLCalculator() {
     }
     
     setUploading(prev => ({...prev, processing: false}));
+  };
+
+  const showTransactionModal = (login: string, type: 'deposits' | 'withdrawals') => {
+    const filtered = transactionData.filter(transaction => {
+      if (transaction.login !== login) return false;
+      return type === 'deposits' ? transaction.amount > 0 : transaction.amount < 0;
+    });
+    
+    setModalData(filtered);
+    setModalTitle(`${type === 'deposits' ? 'Deposits' : 'Withdrawals'} for Login: ${login}`);
+    setModalOpen(true);
   };
 
   const processExcelFile = async (file: File): Promise<any[]> => {
@@ -483,8 +520,22 @@ export default function PnLCalculator() {
                       <TableCell>{row.to}</TableCell>
                       <TableCell>${row.startDateEquity.toLocaleString()}</TableCell>
                       <TableCell>${row.endDateEquity.toLocaleString()}</TableCell>
-                      <TableCell>${row.totalDeposits.toLocaleString()}</TableCell>
-                      <TableCell>${row.totalWithdrawals.toLocaleString()}</TableCell>
+                      <TableCell>
+                        <button
+                          onClick={() => showTransactionModal(row.login, 'deposits')}
+                          className="text-blue-600 hover:text-blue-800 underline cursor-pointer"
+                        >
+                          ${row.totalDeposits.toLocaleString()}
+                        </button>
+                      </TableCell>
+                      <TableCell>
+                        <button
+                          onClick={() => showTransactionModal(row.login, 'withdrawals')}
+                          className="text-blue-600 hover:text-blue-800 underline cursor-pointer"
+                        >
+                          ${row.totalWithdrawals.toLocaleString()}
+                        </button>
+                      </TableCell>
                       <TableCell>${row.startDateCredit.toLocaleString()}</TableCell>
                       <TableCell>${row.endDateCredit.toLocaleString()}</TableCell>
                       <TableCell className={cn(
@@ -501,6 +552,64 @@ export default function PnLCalculator() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Transaction Details Modal */}
+      {modalOpen && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-background border border-border rounded-lg max-w-4xl w-full mx-4 max-h-[80vh] overflow-hidden">
+            <div className="p-6 border-b border-border">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-semibold">{modalTitle}</h3>
+                <button
+                  onClick={() => setModalOpen(false)}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+            <div className="overflow-auto max-h-[60vh]">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Login</TableHead>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Time</TableHead>
+                    <TableHead>Comment</TableHead>
+                    <TableHead>Amount</TableHead>
+                    <TableHead>Currency</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {modalData.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
+                        No transactions found.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    modalData.map((transaction, index) => (
+                      <TableRow key={index}>
+                        <TableCell className="font-medium">{transaction.login}</TableCell>
+                        <TableCell>{transaction.name}</TableCell>
+                        <TableCell>{transaction.time}</TableCell>
+                        <TableCell>{transaction.comment}</TableCell>
+                        <TableCell className={cn(
+                          "font-medium",
+                          transaction.amount >= 0 ? "text-green-600" : "text-red-600"
+                        )}>
+                          ${Math.abs(transaction.amount).toLocaleString()}
+                        </TableCell>
+                        <TableCell>{transaction.currency}</TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
