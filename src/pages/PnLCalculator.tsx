@@ -47,6 +47,7 @@ export default function PnLCalculator() {
   const [loginFilter, setLoginFilter] = useState("");
   const [startDateFilter, setStartDateFilter] = useState<Date>();
   const [endDateFilter, setEndDateFilter] = useState<Date>();
+  const [excludeLogins, setExcludeLogins] = useState("");
   
   // Modal state
   const [modalOpen, setModalOpen] = useState(false);
@@ -104,8 +105,15 @@ export default function PnLCalculator() {
       }));
       setTransactionData(transactions);
       
-      // Get unique logins from End Date Equity sheet
-      const uniqueLogins = [...new Set(endEquityData.map((row: any) => row.Login).filter(Boolean))];
+      // Parse excluded logins
+      const excludedLoginsList = excludeLogins
+        .split(',')
+        .map(login => login.trim())
+        .filter(login => login.length > 0);
+      
+      // Get unique logins from End Date Equity sheet and filter out excluded ones
+      const uniqueLogins = [...new Set(endEquityData.map((row: any) => row.Login).filter(Boolean))]
+        .filter(login => !excludedLoginsList.includes(login.toString()));
       
       const processedData: PnLData[] = uniqueLogins.map(login => {
         // Get start date equity and credit with time
@@ -373,6 +381,33 @@ export default function PnLCalculator() {
         </Card>
 
       </div>
+
+      {/* Exclude Logins Section */}
+      <Card className="border-border bg-trading-panel">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <AlertCircle className="h-5 w-5" />
+            Exclude Logins (Optional)
+          </CardTitle>
+          <CardDescription>
+            Enter login IDs to exclude from processing, separated by commas
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-2">
+            <Label htmlFor="exclude-logins">Exclude Logins</Label>
+            <Input
+              id="exclude-logins"
+              placeholder="e.g., 12345, 67890, 11111"
+              value={excludeLogins}
+              onChange={(e) => setExcludeLogins(e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">
+              Logins listed here will be ignored during PnL calculation
+            </p>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Process Button */}
       <div className="flex justify-center">
