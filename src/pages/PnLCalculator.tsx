@@ -34,9 +34,9 @@ interface TransactionEntry {
 }
 
 export default function PnLCalculator() {
-  const [startEquityFile, setStartEquityFile] = useState<File | null>(null);
-  const [endEquityFile, setEndEquityFile] = useState<File | null>(null);
-  const [depositsFile, setDepositsFile] = useState<File | null>(null);
+  const [startEquityFiles, setStartEquityFiles] = useState<File[]>([]);
+  const [endEquityFiles, setEndEquityFiles] = useState<File[]>([]);
+  const [depositsFiles, setDepositsFiles] = useState<File[]>([]);
   
   const [uploading, setUploading] = useState<{[key: string]: boolean}>({});
   const [errors, setErrors] = useState<{[key: string]: string}>({});
@@ -55,19 +55,33 @@ export default function PnLCalculator() {
   const [modalTitle, setModalTitle] = useState("");
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>, type: 'startEquity' | 'endEquity' | 'deposits') => {
-    const selectedFile = event.target.files?.[0];
-    if (selectedFile) {
+    const selectedFiles = Array.from(event.target.files || []);
+    if (selectedFiles.length > 0) {
       switch(type) {
         case 'startEquity':
-          setStartEquityFile(selectedFile);
+          setStartEquityFiles(prev => [...prev, ...selectedFiles]);
           break;
         case 'endEquity':
-          setEndEquityFile(selectedFile);
+          setEndEquityFiles(prev => [...prev, ...selectedFiles]);
           break;
         case 'deposits':
-          setDepositsFile(selectedFile);
+          setDepositsFiles(prev => [...prev, ...selectedFiles]);
           break;
       }
+    }
+  };
+
+  const removeFile = (fileName: string, type: 'startEquity' | 'endEquity' | 'deposits') => {
+    switch(type) {
+      case 'startEquity':
+        setStartEquityFiles(prev => prev.filter(file => file.name !== fileName));
+        break;
+      case 'endEquity':
+        setEndEquityFiles(prev => prev.filter(file => file.name !== fileName));
+        break;
+      case 'deposits':
+        setDepositsFiles(prev => prev.filter(file => file.name !== fileName));
+        break;
     }
   };
 
@@ -77,9 +91,9 @@ export default function PnLCalculator() {
     
     // Check if all files are uploaded
     const newErrors: {[key: string]: string} = {};
-    if (!startEquityFile) newErrors.startEquity = "Please upload Start Date Equity file";
-    if (!endEquityFile) newErrors.endEquity = "Please upload End Date Equity file";
-    if (!depositsFile) newErrors.deposits = "Please upload Deposits & Withdrawals file";
+    if (startEquityFiles.length === 0) newErrors.startEquity = "Please upload Start Date Equity files";
+    if (endEquityFiles.length === 0) newErrors.endEquity = "Please upload End Date Equity files";
+    if (depositsFiles.length === 0) newErrors.deposits = "Please upload Deposits & Withdrawals files";
     
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
@@ -89,10 +103,10 @@ export default function PnLCalculator() {
     setUploading(prev => ({...prev, processing: true}));
     
     try {
-      // Process Excel files
-      const startEquityData = await processExcelFile(startEquityFile!);
-      const endEquityData = await processExcelFile(endEquityFile!);
-      const depositsData = await processExcelFile(depositsFile!);
+      // Process multiple Excel files and combine data
+      const startEquityData = await processMultipleExcelFiles(startEquityFiles);
+      const endEquityData = await processMultipleExcelFiles(endEquityFiles);
+      const depositsData = await processMultipleExcelFiles(depositsFiles);
       
       // Store transaction data for modal display
       const transactions: TransactionEntry[] = depositsData.map((row: any) => ({
@@ -214,6 +228,15 @@ export default function PnLCalculator() {
     XLSX.writeFile(workbook, filename);
   };
 
+  const processMultipleExcelFiles = async (files: File[]): Promise<any[]> => {
+    const allData: any[] = [];
+    for (const file of files) {
+      const fileData = await processExcelFile(file);
+      allData.push(...fileData);
+    }
+    return allData;
+  };
+
   const processExcelFile = async (file: File): Promise<any[]> => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -265,18 +288,32 @@ export default function PnLCalculator() {
               <Input
                 id="start-equity-file"
                 type="file"
+                multiple
                 accept=".xlsx,.xls,.csv"
                 onChange={(e) => handleFileUpload(e, 'startEquity')}
               />
             </div>
 
-            {startEquityFile && (
-              <div className="p-3 bg-muted rounded-lg">
-                <p className="text-sm font-medium">Selected File:</p>
-                <p className="text-sm text-muted-foreground">{startEquityFile.name}</p>
-                <p className="text-xs text-muted-foreground">
-                  Size: {(startEquityFile.size / 1024 / 1024).toFixed(2)} MB
-                </p>
+            {startEquityFiles.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-sm font-medium">Selected Files ({startEquityFiles.length}):</p>
+                {startEquityFiles.map((file, index) => (
+                  <div key={index} className="flex items-center justify-between p-2 bg-muted rounded-lg">
+                    <div>
+                      <p className="text-sm text-muted-foreground">{file.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        Size: {(file.size / 1024 / 1024).toFixed(2)} MB
+                      </p>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => removeFile(file.name, 'startEquity')}
+                    >
+                      ✕
+                    </Button>
+                  </div>
+                ))}
               </div>
             )}
 
@@ -309,18 +346,32 @@ export default function PnLCalculator() {
               <Input
                 id="end-equity-file"
                 type="file"
+                multiple
                 accept=".xlsx,.xls,.csv"
                 onChange={(e) => handleFileUpload(e, 'endEquity')}
               />
             </div>
 
-            {endEquityFile && (
-              <div className="p-3 bg-muted rounded-lg">
-                <p className="text-sm font-medium">Selected File:</p>
-                <p className="text-sm text-muted-foreground">{endEquityFile.name}</p>
-                <p className="text-xs text-muted-foreground">
-                  Size: {(endEquityFile.size / 1024 / 1024).toFixed(2)} MB
-                </p>
+            {endEquityFiles.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-sm font-medium">Selected Files ({endEquityFiles.length}):</p>
+                {endEquityFiles.map((file, index) => (
+                  <div key={index} className="flex items-center justify-between p-2 bg-muted rounded-lg">
+                    <div>
+                      <p className="text-sm text-muted-foreground">{file.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        Size: {(file.size / 1024 / 1024).toFixed(2)} MB
+                      </p>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => removeFile(file.name, 'endEquity')}
+                    >
+                      ✕
+                    </Button>
+                  </div>
+                ))}
               </div>
             )}
 
@@ -353,18 +404,32 @@ export default function PnLCalculator() {
               <Input
                 id="deposits-file"
                 type="file"
+                multiple
                 accept=".xlsx,.xls,.csv"
                 onChange={(e) => handleFileUpload(e, 'deposits')}
               />
             </div>
 
-            {depositsFile && (
-              <div className="p-3 bg-muted rounded-lg">
-                <p className="text-sm font-medium">Selected File:</p>
-                <p className="text-sm text-muted-foreground">{depositsFile.name}</p>
-                <p className="text-xs text-muted-foreground">
-                  Size: {(depositsFile.size / 1024 / 1024).toFixed(2)} MB
-                </p>
+            {depositsFiles.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-sm font-medium">Selected Files ({depositsFiles.length}):</p>
+                {depositsFiles.map((file, index) => (
+                  <div key={index} className="flex items-center justify-between p-2 bg-muted rounded-lg">
+                    <div>
+                      <p className="text-sm text-muted-foreground">{file.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        Size: {(file.size / 1024 / 1024).toFixed(2)} MB
+                      </p>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => removeFile(file.name, 'deposits')}
+                    >
+                      ✕
+                    </Button>
+                  </div>
+                ))}
               </div>
             )}
 
@@ -413,7 +478,7 @@ export default function PnLCalculator() {
       <div className="flex justify-center">
         <Button
           onClick={processAllFiles}
-          disabled={!startEquityFile || !endEquityFile || !depositsFile || uploading.processing}
+          disabled={startEquityFiles.length === 0 || endEquityFiles.length === 0 || depositsFiles.length === 0 || uploading.processing}
           size="lg"
         >
           {uploading.processing ? (
