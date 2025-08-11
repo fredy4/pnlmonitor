@@ -198,6 +198,23 @@ export default function PnLCalculator() {
   const downloadExcel = () => {
     if (pnlData.length === 0) return;
 
+    // Get start and end dates from the first data row
+    const firstRow = pnlData[0];
+    const fromDate = firstRow?.from ? new Date(firstRow.from).toISOString().split('T')[0] : '';
+    const toDate = firstRow?.to ? new Date(firstRow.to).toISOString().split('T')[0] : '';
+    
+    // Create default filename
+    const defaultFilename = `PnL_data_${fromDate}_${toDate}`;
+    
+    // Prompt user for filename
+    const userFilename = prompt('Enter filename for the Excel download:', defaultFilename);
+    
+    // If user cancels the prompt, don't download
+    if (userFilename === null) return;
+    
+    // Use provided filename or fallback to default
+    const finalFilename = userFilename.trim() || defaultFilename;
+
     // Prepare data for Excel export
     const excelData = pnlData.map(row => ({
       'Login': row.login,
@@ -223,9 +240,8 @@ export default function PnLCalculator() {
     // Add worksheet to workbook
     XLSX.utils.book_append_sheet(workbook, worksheet, 'PnL Data');
 
-    // Generate filename with current date
-    const date = new Date().toISOString().split('T')[0];
-    const filename = `PnL_Data_${date}.xlsx`;
+    // Ensure .xlsx extension
+    const filename = finalFilename.endsWith('.xlsx') ? finalFilename : `${finalFilename}.xlsx`;
 
     // Download the file
     XLSX.writeFile(workbook, filename);
