@@ -154,9 +154,8 @@ export default function PnLCalculator() {
           .filter(amount => amount < 0)
           .reduce((sum, amount) => sum + amount, 0));
         
-         // Calculate Total PnL with conditional credit subtraction
-         const creditToSubtract = startDateCredit >= endDateCredit ? startDateCredit : endDateCredit;
-         const totalPnL = (endDateEquity - startDateEquity - totalDeposits - creditToSubtract) + totalWithdrawals;
+         // Calculate Total PnL: (End Equity - Start Equity) - (Deposit - Withdrawal) - (End Credit - Start Credit)
+         const totalPnL = (endDateEquity - startDateEquity) - (totalDeposits - totalWithdrawals) - (endDateCredit - startDateCredit);
         
         return {
           login: login.toString(),
