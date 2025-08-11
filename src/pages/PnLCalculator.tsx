@@ -245,8 +245,42 @@ export default function PnLCalculator() {
           const workbook = XLSX.read(data, { type: 'array' });
           const firstSheetName = workbook.SheetNames[0];
           const worksheet = workbook.Sheets[firstSheetName];
-          const jsonData = XLSX.utils.sheet_to_json(worksheet);
-          resolve(jsonData);
+          
+          // Convert to 2D array to find the "Time" header row
+          const rawData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+          
+          // Find the row index where the first cell contains "Time"
+          let headerRowIndex = -1;
+          for (let i = 0; i < rawData.length; i++) {
+            const row = rawData[i] as any[];
+            if (row && row[0] && row[0].toString().includes('Time')) {
+              headerRowIndex = i;
+              break;
+            }
+          }
+          
+          // If "Time" header found, use it as the starting point
+          if (headerRowIndex >= 0) {
+            const headers = rawData[headerRowIndex] as string[];
+            const dataRows = rawData.slice(headerRowIndex + 1);
+            
+            // Convert to objects using the found headers
+            const jsonData = dataRows.map((row: any[]) => {
+              const obj: any = {};
+              headers.forEach((header, index) => {
+                if (header && row[index] !== undefined) {
+                  obj[header] = row[index];
+                }
+              });
+              return obj;
+            }).filter(row => Object.keys(row).length > 0); // Filter out empty rows
+            
+            resolve(jsonData);
+          } else {
+            // Fallback to original method if "Time" header not found
+            const jsonData = XLSX.utils.sheet_to_json(worksheet);
+            resolve(jsonData);
+          }
         } catch (error) {
           reject(error);
         }
