@@ -104,9 +104,9 @@ export default function PnLCalculator() {
     
     try {
       // Process multiple Excel files and combine data
-      const startEquityData = await processMultipleExcelFiles(startEquityFiles);
-      const endEquityData = await processMultipleExcelFiles(endEquityFiles);
-      const depositsData = await processMultipleExcelFiles(depositsFiles);
+      const startEquityData = await processMultipleExcelFiles(startEquityFiles, 'Time');
+      const endEquityData = await processMultipleExcelFiles(endEquityFiles, 'Time');
+      const depositsData = await processMultipleExcelFiles(depositsFiles, 'Deal');
       
       // Store transaction data for modal display
       const transactions: TransactionEntry[] = depositsData.map((row: any) => ({
@@ -227,16 +227,16 @@ export default function PnLCalculator() {
     XLSX.writeFile(workbook, filename);
   };
 
-  const processMultipleExcelFiles = async (files: File[]): Promise<any[]> => {
+  const processMultipleExcelFiles = async (files: File[], headerPattern: string): Promise<any[]> => {
     const allData: any[] = [];
     for (const file of files) {
-      const fileData = await processExcelFile(file);
+      const fileData = await processExcelFile(file, headerPattern);
       allData.push(...fileData);
     }
     return allData;
   };
 
-  const processExcelFile = async (file: File): Promise<any[]> => {
+  const processExcelFile = async (file: File, headerPattern: string): Promise<any[]> => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = (e) => {
@@ -246,20 +246,20 @@ export default function PnLCalculator() {
           const firstSheetName = workbook.SheetNames[0];
           const worksheet = workbook.Sheets[firstSheetName];
           
-          // Convert to 2D array to find the "Time" header row
+          // Convert to 2D array to find the header row
           const rawData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
           
-          // Find the row index where the first cell contains "Time"
+          // Find the row index where the first cell contains the header pattern
           let headerRowIndex = -1;
           for (let i = 0; i < rawData.length; i++) {
             const row = rawData[i] as any[];
-            if (row && row[0] && row[0].toString().includes('Time')) {
+            if (row && row[0] && row[0].toString().includes(headerPattern)) {
               headerRowIndex = i;
               break;
             }
           }
           
-          // If "Time" header found, use it as the starting point
+          // If header pattern found, use it as the starting point
           if (headerRowIndex >= 0) {
             const headers = rawData[headerRowIndex] as string[];
             const dataRows = rawData.slice(headerRowIndex + 1);
@@ -277,7 +277,7 @@ export default function PnLCalculator() {
             
             resolve(jsonData);
           } else {
-            // Fallback to original method if "Time" header not found
+            // Fallback to original method if header pattern not found
             const jsonData = XLSX.utils.sheet_to_json(worksheet);
             resolve(jsonData);
           }
