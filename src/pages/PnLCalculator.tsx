@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Upload, FileSpreadsheet, Search, Calendar, AlertCircle, Download } from "lucide-react";
+import { Upload, FileSpreadsheet, Search, Calendar, AlertCircle, Download, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import * as XLSX from 'xlsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -53,6 +53,10 @@ export default function PnLCalculator() {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalData, setModalData] = useState<TransactionEntry[]>([]);
   const [modalTitle, setModalTitle] = useState("");
+  
+  // Sorting state
+  const [sortColumn, setSortColumn] = useState<keyof PnLData | null>(null);
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>, type: 'startEquity' | 'endEquity' | 'deposits') => {
     const selectedFiles = Array.from(event.target.files || []);
@@ -290,11 +294,53 @@ export default function PnLCalculator() {
     });
   };
 
-  // Filter data based on search criteria
-  const filteredData = pnlData.filter(item => {
-    const matchesLogin = loginFilter === "" || item.login.toLowerCase().includes(loginFilter.toLowerCase());
-    return matchesLogin;
-  });
+  // Sorting function
+  const handleSort = (column: keyof PnLData) => {
+    if (sortColumn === column) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortColumn(column);
+      setSortDirection('asc');
+    }
+  };
+
+  // Sort icon component
+  const SortIcon = ({ column }: { column: keyof PnLData }) => {
+    if (sortColumn !== column) {
+      return <ArrowUpDown className="ml-2 h-4 w-4" />;
+    }
+    return sortDirection === 'asc' ? 
+      <ArrowUp className="ml-2 h-4 w-4" /> : 
+      <ArrowDown className="ml-2 h-4 w-4" />;
+  };
+
+  // Filter and sort data
+  const filteredAndSortedData = pnlData
+    .filter(item => {
+      const matchesLogin = loginFilter === "" || item.login.toLowerCase().includes(loginFilter.toLowerCase());
+      return matchesLogin;
+    })
+    .sort((a, b) => {
+      if (!sortColumn) return 0;
+      
+      const aValue = a[sortColumn];
+      const bValue = b[sortColumn];
+      
+      // Handle numeric sorting
+      if (typeof aValue === 'number' && typeof bValue === 'number') {
+        return sortDirection === 'asc' ? aValue - bValue : bValue - aValue;
+      }
+      
+      // Handle string sorting
+      const aStr = String(aValue).toLowerCase();
+      const bStr = String(bValue).toLowerCase();
+      
+      if (sortDirection === 'asc') {
+        return aStr.localeCompare(bStr);
+      } else {
+        return bStr.localeCompare(aStr);
+      }
+    });
 
   return (
     <div className="space-y-6">
@@ -669,27 +715,77 @@ export default function PnLCalculator() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Login</TableHead>
-                  <TableHead>From</TableHead>
-                  <TableHead>To</TableHead>
-                  <TableHead>Start Date Equity</TableHead>
-                  <TableHead>End Date Equity</TableHead>
-                  <TableHead>Total Deposits</TableHead>
-                  <TableHead>Total Withdrawals</TableHead>
-                  <TableHead>Start Date Credit</TableHead>
-                  <TableHead>End Date Credit</TableHead>
-                  <TableHead>Total PnL</TableHead>
+                  <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSort('login')}>
+                    <div className="flex items-center">
+                      Login
+                      <SortIcon column="login" />
+                    </div>
+                  </TableHead>
+                  <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSort('from')}>
+                    <div className="flex items-center">
+                      From
+                      <SortIcon column="from" />
+                    </div>
+                  </TableHead>
+                  <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSort('to')}>
+                    <div className="flex items-center">
+                      To
+                      <SortIcon column="to" />
+                    </div>
+                  </TableHead>
+                  <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSort('startDateEquity')}>
+                    <div className="flex items-center">
+                      Start Date Equity
+                      <SortIcon column="startDateEquity" />
+                    </div>
+                  </TableHead>
+                  <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSort('endDateEquity')}>
+                    <div className="flex items-center">
+                      End Date Equity
+                      <SortIcon column="endDateEquity" />
+                    </div>
+                  </TableHead>
+                  <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSort('totalDeposits')}>
+                    <div className="flex items-center">
+                      Total Deposits
+                      <SortIcon column="totalDeposits" />
+                    </div>
+                  </TableHead>
+                  <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSort('totalWithdrawals')}>
+                    <div className="flex items-center">
+                      Total Withdrawals
+                      <SortIcon column="totalWithdrawals" />
+                    </div>
+                  </TableHead>
+                  <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSort('startDateCredit')}>
+                    <div className="flex items-center">
+                      Start Date Credit
+                      <SortIcon column="startDateCredit" />
+                    </div>
+                  </TableHead>
+                  <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSort('endDateCredit')}>
+                    <div className="flex items-center">
+                      End Date Credit
+                      <SortIcon column="endDateCredit" />
+                    </div>
+                  </TableHead>
+                  <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSort('totalPnL')}>
+                    <div className="flex items-center">
+                      Total PnL
+                      <SortIcon column="totalPnL" />
+                    </div>
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredData.length === 0 ? (
+                {filteredAndSortedData.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={10} className="h-24 text-center text-muted-foreground">
                       No data available. Upload Excel files to view PnL calculations.
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredData.map((row, index) => (
+                  filteredAndSortedData.map((row, index) => (
                     <TableRow key={index}>
                       <TableCell className="font-medium">{row.login}</TableCell>
                       <TableCell>{row.from}</TableCell>
