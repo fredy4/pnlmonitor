@@ -1,6 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useLocation, Routes, Route } from "react-router-dom";
-import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
@@ -8,21 +7,27 @@ import Dashboard from "./Dashboard";
 import PnLCalculator from "./PnLCalculator";
 
 const Index = () => {
-  const { user, loading, signOut } = useAuth();
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
   const location = useLocation();
 
   useEffect(() => {
-    if (!loading && !user) {
+    // Check for admin authentication
+    const adminAuth = localStorage.getItem('adminAuth');
+    if (adminAuth === 'true') {
+      setIsAuthenticated(true);
+    } else {
       navigate("/auth");
     }
-  }, [user, loading, navigate]);
+    setLoading(false);
+  }, [navigate]);
 
   useEffect(() => {
-    if (user && location.pathname === "/") {
-      navigate("/dashboard");
+    if (isAuthenticated && location.pathname === "/") {
+      navigate("/pnl-calculator");
     }
-  }, [user, location.pathname, navigate]);
+  }, [isAuthenticated, location.pathname, navigate]);
 
   if (loading) {
     return (
@@ -32,9 +37,14 @@ const Index = () => {
     );
   }
 
-  if (!user) {
+  if (!isAuthenticated) {
     return null; // Will redirect to auth
   }
+
+  const handleSignOut = () => {
+    localStorage.removeItem('adminAuth');
+    navigate("/auth");
+  };
 
   return (
     <div className="dark min-h-screen bg-background">
@@ -48,8 +58,8 @@ const Index = () => {
               <div className="flex justify-between items-center w-full">
                 <h1 className="text-xl font-bold text-foreground">MT5 PnL Monitor</h1>
                 <div className="flex items-center gap-4">
-                  <span className="text-sm text-muted-foreground">{user.email}</span>
-                  <Button onClick={signOut} variant="outline" size="sm">
+                  <span className="text-sm text-muted-foreground">admin@pnlmonitor.com</span>
+                  <Button onClick={handleSignOut} variant="outline" size="sm">
                     Sign Out
                   </Button>
                 </div>

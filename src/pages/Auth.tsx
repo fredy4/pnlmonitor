@@ -52,31 +52,15 @@ const Auth = () => {
     try {
       // Hardcoded admin credentials check
       if (email === "admin@pnlmonitor.com" && password === "admin") {
-        // Create a mock session for the admin user
-        const mockUser = {
-          id: "admin-user",
-          email: "admin@pnlmonitor.com",
-          user_metadata: {},
-          app_metadata: {},
-          aud: "authenticated",
-          created_at: new Date().toISOString(),
-        };
-        
-        setUser(mockUser as any);
-        setSession({ 
-          user: mockUser as any, 
-          access_token: "mock-token",
-          refresh_token: "mock-refresh",
-          expires_in: 3600,
-          expires_at: Date.now() + 3600000,
-          token_type: "bearer"
-        } as any);
-        
         toast({
           title: "Welcome back!",
           description: "You have successfully logged in as admin.",
         });
         
+        // Store admin session in localStorage for persistence
+        localStorage.setItem('adminAuth', 'true');
+        
+        // Navigate to PnL calculator
         navigate("/pnl-calculator");
       } else {
         toast({
