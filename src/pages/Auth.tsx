@@ -77,7 +77,7 @@ const Auth = () => {
           description: "You have successfully logged in as admin.",
         });
         
-        navigate("/");
+        navigate("/pnl-calculator");
       } else {
         toast({
           title: "Login Failed",
