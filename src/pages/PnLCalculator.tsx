@@ -107,12 +107,23 @@ export default function PnLCalculator() {
     setUploading(prev => ({...prev, processing: true}));
     
     try {
-      // Process multiple Excel files and combine data
-      const startEquityData = await processMultipleExcelFiles(startEquityFiles, 'Time');
-      const endEquityData = await processMultipleExcelFiles(endEquityFiles, 'Time');
-      const depositsData = await processMultipleExcelFiles(depositsFiles, 'Deal');
+      console.log('Starting file processing...');
+      console.log(`Files to process - Start Equity: ${startEquityFiles.length}, End Equity: ${endEquityFiles.length}, Deposits: ${depositsFiles.length}`);
       
-      // Store transaction data for modal display
+      // Process multiple Excel files and combine data with better error handling
+      console.log('Processing Start Equity files...');
+      const startEquityData = await processMultipleExcelFiles(startEquityFiles, 'Time');
+      console.log(`Start Equity data processed: ${startEquityData.length} entries`);
+      
+      console.log('Processing End Equity files...');
+      const endEquityData = await processMultipleExcelFiles(endEquityFiles, 'Time');
+      console.log(`End Equity data processed: ${endEquityData.length} entries`);
+      
+      console.log('Processing Deposits files...');
+      const depositsData = await processMultipleExcelFiles(depositsFiles, 'Deal');
+      console.log(`Deposits data processed: ${depositsData.length} entries`);
+      
+      // Store transaction data for modal display with improved mapping
       const transactions: TransactionEntry[] = depositsData.map((row: any) => ({
         login: row.Login?.toString() || '',
         name: row.Name || '',
@@ -120,8 +131,10 @@ export default function PnLCalculator() {
         comment: row.Comment || '',
         amount: parseFloat(row.Amount) || 0,
         currency: row.Currency || 'USD'
-      }));
+      })).filter(t => t.login && t.amount !== 0); // Filter out invalid transactions
+      
       setTransactionData(transactions);
+      console.log(`Transaction data stored: ${transactions.length} valid transactions`);
       
       // Parse excluded logins
       const excludedLoginsList = excludeLogins
@@ -129,9 +142,14 @@ export default function PnLCalculator() {
         .map(login => login.trim())
         .filter(login => login.length > 0);
       
+      console.log(`Excluded logins: ${excludedLoginsList.length > 0 ? excludedLoginsList.join(', ') : 'None'}`);
+      
       // Get unique logins from End Date Equity sheet and filter out excluded ones
-      const uniqueLogins = [...new Set(endEquityData.map((row: any) => row.Login).filter(Boolean))]
+      const allLogins = endEquityData.map((row: any) => row.Login).filter(Boolean);
+      const uniqueLogins = [...new Set(allLogins)]
         .filter(login => !excludedLoginsList.includes(login.toString()));
+      
+      console.log(`Processing PnL for ${uniqueLogins.length} unique logins (${allLogins.length} total entries, ${excludedLoginsList.length} excluded)`);
       
       const processedData: PnLData[] = uniqueLogins.map(login => {
         // Get start date equity and credit with time
@@ -146,7 +164,7 @@ export default function PnLCalculator() {
         const endDateCredit = endEquityRow ? (parseFloat(endEquityRow.Credit) || 0) : 0;
         const endTime = endEquityRow ? (endEquityRow.Time || '') : '';
         
-        // Calculate deposits and withdrawals
+        // Calculate deposits and withdrawals with improved filtering
         const loginDepositsData = depositsData.filter((row: any) => row.Login === login);
         const totalDeposits = loginDepositsData
           .map((row: any) => parseFloat(row.Amount) || 0)
@@ -158,8 +176,8 @@ export default function PnLCalculator() {
           .filter(amount => amount < 0)
           .reduce((sum, amount) => sum + amount, 0));
         
-         // Calculate Total PnL: (End Equity - Start Equity) - (Deposit - Withdrawal) - (End Credit - Start Credit)
-         const totalPnL = (endDateEquity - startDateEquity) - (totalDeposits - totalWithdrawals) - (endDateCredit - startDateCredit);
+        // Calculate Total PnL: (End Equity - Start Equity) - (Deposit - Withdrawal) - (End Credit - Start Credit)
+        const totalPnL = (endDateEquity - startDateEquity) - (totalDeposits - totalWithdrawals) - (endDateCredit - startDateCredit);
         
         return {
           login: login.toString(),
@@ -175,7 +193,15 @@ export default function PnLCalculator() {
         };
       });
       
+      console.log(`PnL calculation completed for ${processedData.length} logins`);
       setPnlData(processedData);
+      
+      // Log summary statistics
+      const totalPnL = processedData.reduce((sum, row) => sum + row.totalPnL, 0);
+      const totalDeposits = processedData.reduce((sum, row) => sum + row.totalDeposits, 0);
+      const totalWithdrawals = processedData.reduce((sum, row) => sum + row.totalWithdrawals, 0);
+      console.log(`Summary - Total PnL: ${totalPnL.toLocaleString()}, Total Deposits: ${totalDeposits.toLocaleString()}, Total Withdrawals: ${totalWithdrawals.toLocaleString()}`);
+      
     } catch (error) {
       console.error('Error processing files:', error);
       setErrors({ processing: 'Error processing files. Please check file format and try again.' });
@@ -262,19 +288,42 @@ export default function PnLCalculator() {
       reader.onload = (e) => {
         try {
           const data = new Uint8Array(e.target?.result as ArrayBuffer);
-          const workbook = XLSX.read(data, { type: 'array' });
+          
+          // Enhanced XLSX reading options for large files
+          const workbook = XLSX.read(data, { 
+            type: 'array',
+            cellDates: true,
+            cellNF: false,
+            cellText: false,
+            raw: false,
+            dense: false
+          });
+          
           const firstSheetName = workbook.SheetNames[0];
           const worksheet = workbook.Sheets[firstSheetName];
           
-          // Convert to 2D array to find the header row
-          const rawData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+          console.log(`Processing file: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`);
+          
+          // Get the range to understand worksheet size
+          const range = XLSX.utils.decode_range(worksheet['!ref'] || 'A1');
+          console.log(`Worksheet range: ${range.s.r} to ${range.e.r} rows, ${range.s.c} to ${range.e.c} columns`);
+          
+          // Convert to 2D array to find the header row with better performance
+          const rawData = XLSX.utils.sheet_to_json(worksheet, { 
+            header: 1,
+            defval: null,
+            blankrows: false
+          });
+          
+          console.log(`Raw data rows: ${rawData.length}`);
           
           // Find the row index where the first cell contains the header pattern
           let headerRowIndex = -1;
-          for (let i = 0; i < rawData.length; i++) {
+          for (let i = 0; i < Math.min(rawData.length, 50); i++) { // Only check first 50 rows for header
             const row = rawData[i] as any[];
             if (row && row[0] && row[0].toString().includes(headerPattern)) {
               headerRowIndex = i;
+              console.log(`Found header pattern "${headerPattern}" at row ${i}`);
               break;
             }
           }
@@ -284,24 +333,43 @@ export default function PnLCalculator() {
             const headers = rawData[headerRowIndex] as string[];
             const dataRows = rawData.slice(headerRowIndex + 1);
             
-            // Convert to objects using the found headers
-            const jsonData = dataRows.map((row: any[]) => {
-              const obj: any = {};
-              headers.forEach((header, index) => {
-                if (header && row[index] !== undefined) {
-                  obj[header] = row[index];
-                }
-              });
-              return obj;
-            }).filter(row => Object.keys(row).length > 0); // Filter out empty rows
+            console.log(`Processing ${dataRows.length} data rows with headers:`, headers);
             
+            // Convert to objects using the found headers with better filtering
+            const jsonData = dataRows
+              .map((row: any[]) => {
+                const obj: any = {};
+                headers.forEach((header, index) => {
+                  if (header && row[index] !== undefined && row[index] !== null && row[index] !== '') {
+                    obj[header] = row[index];
+                  }
+                });
+                return obj;
+              })
+              .filter(row => {
+                // More sophisticated filtering - ensure row has meaningful data
+                const keys = Object.keys(row);
+                return keys.length > 0 && keys.some(key => row[key] && row[key].toString().trim() !== '');
+              });
+            
+            console.log(`Processed ${jsonData.length} valid data entries`);
             resolve(jsonData);
           } else {
+            console.log(`Header pattern "${headerPattern}" not found, using fallback method`);
             // Fallback to original method if header pattern not found
-            const jsonData = XLSX.utils.sheet_to_json(worksheet);
+            const jsonData = XLSX.utils.sheet_to_json(worksheet, {
+              defval: null,
+              blankrows: false
+            }).filter((row: any) => {
+              // Filter out completely empty rows
+              return Object.values(row).some(value => value && value.toString().trim() !== '');
+            });
+            
+            console.log(`Fallback method processed ${jsonData.length} entries`);
             resolve(jsonData);
           }
         } catch (error) {
+          console.error('Error processing Excel file:', error);
           reject(error);
         }
       };
