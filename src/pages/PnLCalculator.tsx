@@ -1009,6 +1009,19 @@ export default function PnLCalculator() {
                       className={currentPage >= totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
                     />
                   </PaginationItem>
+                  
+                  <PaginationItem>
+                    <PaginationLink
+                      href="#"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setCurrentPage(totalPages);
+                      }}
+                      className={currentPage >= totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                    >
+                      Last
+                    </PaginationLink>
+                  </PaginationItem>
                 </PaginationContent>
               </Pagination>
             </div>
