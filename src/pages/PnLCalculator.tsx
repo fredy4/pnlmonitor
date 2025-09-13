@@ -959,6 +959,19 @@ export default function PnLCalculator() {
               <Pagination>
                 <PaginationContent>
                   <PaginationItem>
+                    <PaginationLink
+                      href="#"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setCurrentPage(1);
+                      }}
+                      className={currentPage <= 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                    >
+                      First
+                    </PaginationLink>
+                  </PaginationItem>
+                  
+                  <PaginationItem>
                     <PaginationPrevious
                       href="#"
                       onClick={(e) => {
