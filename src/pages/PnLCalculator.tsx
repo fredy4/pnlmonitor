@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 
 interface PnLData {
   login: string;
+  name: string;
   from: string;
   to: string;
   startDateEquity: number;
@@ -168,6 +169,7 @@ export default function PnLCalculator() {
         const endDateEquity = endEquityRow ? (parseFloat(endEquityRow.Equity) || 0) : 0;
         const endDateCredit = endEquityRow ? (parseFloat(endEquityRow.Credit) || 0) : 0;
         const endTime = endEquityRow ? (endEquityRow.Time || '') : '';
+        const name = endEquityRow ? (endEquityRow.Name || '') : '';
         
         // Calculate deposits and withdrawals with improved filtering
         const loginDepositsData = depositsData.filter((row: any) => row.Login === login);
@@ -186,6 +188,7 @@ export default function PnLCalculator() {
         
         return {
           login: login.toString(),
+          name,
           from: startTime,
           to: endTime,
           startDateEquity,
@@ -249,6 +252,7 @@ export default function PnLCalculator() {
     // Prepare data for Excel export
     const excelData = pnlData.map(row => ({
       'Login': row.login,
+      'Name': row.name,
       'From': row.from,
       'To': row.to,
       'Start Date Equity': row.startDateEquity,
@@ -848,6 +852,12 @@ export default function PnLCalculator() {
                       <SortIcon column="login" />
                     </div>
                   </TableHead>
+                  <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSort('name')}>
+                    <div className="flex items-center">
+                      Name
+                      <SortIcon column="name" />
+                    </div>
+                  </TableHead>
                   <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSort('from')}>
                     <div className="flex items-center">
                       From
@@ -907,7 +917,7 @@ export default function PnLCalculator() {
               <TableBody>
                 {paginatedData.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={11} className="h-24 text-center text-muted-foreground">
+                    <TableCell colSpan={12} className="h-24 text-center text-muted-foreground">
                       No data available. Upload Excel files to view PnL calculations.
                     </TableCell>
                   </TableRow>
@@ -918,6 +928,7 @@ export default function PnLCalculator() {
                         {startIndex + index + 1}
                       </TableCell>
                       <TableCell className="font-medium">{row.login}</TableCell>
+                      <TableCell>{row.name}</TableCell>
                       <TableCell>{row.from}</TableCell>
                       <TableCell>{row.to}</TableCell>
                       <TableCell>${row.startDateEquity.toLocaleString()}</TableCell>
