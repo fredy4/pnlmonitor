@@ -151,28 +151,28 @@ export default function PnLCalculator() {
       console.log(`Excluded logins: ${excludedLoginsList.length > 0 ? excludedLoginsList.join(', ') : 'None'}`);
       
       // Get unique logins from End Date Equity sheet and filter out excluded ones
-      const allLogins = endEquityData.map((row: any) => row.Login).filter(Boolean);
+      const allLogins = endEquityData.map((row: any) => row.Login?.toString()).filter(Boolean);
       const uniqueLogins = [...new Set(allLogins)]
-        .filter(login => !excludedLoginsList.includes(login.toString()));
+        .filter(login => !excludedLoginsList.includes(login));
       
       console.log(`Processing PnL for ${uniqueLogins.length} unique logins (${allLogins.length} total entries, ${excludedLoginsList.length} excluded)`);
       
       const processedData: PnLData[] = uniqueLogins.map(login => {
         // Get start date equity and credit with time
-        const startEquityRow = startEquityData.find((row: any) => row.Login === login);
+        const startEquityRow = startEquityData.find((row: any) => row.Login?.toString() === login);
         const startDateEquity = startEquityRow ? (parseFloat(startEquityRow.Equity) || 0) : 0;
         const startDateCredit = startEquityRow ? (parseFloat(startEquityRow.Credit) || 0) : 0;
         const startTime = startEquityRow ? (startEquityRow.Time || '') : '';
         
         // Get end date equity and credit with time
-        const endEquityRow = endEquityData.find((row: any) => row.Login === login);
+        const endEquityRow = endEquityData.find((row: any) => row.Login?.toString() === login);
         const endDateEquity = endEquityRow ? (parseFloat(endEquityRow.Equity) || 0) : 0;
         const endDateCredit = endEquityRow ? (parseFloat(endEquityRow.Credit) || 0) : 0;
         const endTime = endEquityRow ? (endEquityRow.Time || '') : '';
         const name = endEquityRow ? (endEquityRow.Name || '') : '';
         
         // Calculate deposits and withdrawals with improved filtering
-        const loginDepositsData = depositsData.filter((row: any) => row.Login === login);
+        const loginDepositsData = depositsData.filter((row: any) => row.Login?.toString() === login);
         const totalDeposits = loginDepositsData
           .map((row: any) => parseFloat(row.Amount) || 0)
           .filter(amount => amount > 0)
