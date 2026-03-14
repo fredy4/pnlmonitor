@@ -151,9 +151,9 @@ export default function PnLCalculator() {
       console.log(`Excluded logins: ${excludedLoginsList.length > 0 ? excludedLoginsList.join(', ') : 'None'}`);
       
       // Get unique logins from End Date Equity sheet and filter out excluded ones
-      const allLogins = endEquityData.map((row: any) => row.Login).filter(Boolean);
+      const allLogins = endEquityData.map((row: any) => row.Login?.toString()).filter(Boolean);
       const uniqueLogins = [...new Set(allLogins)]
-        .filter(login => !excludedLoginsList.includes(login.toString()));
+        .filter(login => !excludedLoginsList.includes(login));
       
       console.log(`Processing PnL for ${uniqueLogins.length} unique logins (${allLogins.length} total entries, ${excludedLoginsList.length} excluded)`);
       
