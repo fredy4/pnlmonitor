@@ -330,7 +330,7 @@ export default function PnLCalculator() {
           let headerRowIndex = -1;
           for (let i = 0; i < Math.min(rawData.length, 50); i++) { // Only check first 50 rows for header
             const row = rawData[i] as any[];
-            if (row && row[0] && row[0].toString().includes(headerPattern)) {
+            if (row && row[0] && row[0].toString().trim() === headerPattern) {
               headerRowIndex = i;
               console.log(`Found header pattern "${headerPattern}" at row ${i}`);
               break;
