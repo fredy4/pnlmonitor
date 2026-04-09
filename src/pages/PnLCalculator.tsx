@@ -438,6 +438,13 @@ export default function PnLCalculator() {
       const aValue = a[sortColumn];
       const bValue = b[sortColumn];
       
+      // Handle login column as numeric
+      if (sortColumn === 'login') {
+        const aNum = parseFloat(String(aValue)) || 0;
+        const bNum = parseFloat(String(bValue)) || 0;
+        return sortDirection === 'asc' ? aNum - bNum : bNum - aNum;
+      }
+      
       // Handle numeric sorting
       if (typeof aValue === 'number' && typeof bValue === 'number') {
         return sortDirection === 'asc' ? aValue - bValue : bValue - aValue;
