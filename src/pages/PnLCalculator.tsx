@@ -58,7 +58,7 @@ export default function PnLCalculator() {
   const [modalTitle, setModalTitle] = useState("");
   
   // Sorting state
-  const [sortColumn, setSortColumn] = useState<keyof PnLData | null>(null);
+  const [sortColumn, setSortColumn] = useState<keyof PnLData | null>('login');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   
   // Pagination state
