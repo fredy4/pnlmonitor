@@ -942,7 +942,7 @@ export default function PnLCalculator() {
               <TableBody>
                 {paginatedData.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={12} className="h-24 text-center text-muted-foreground">
+                    <TableCell colSpan={13} className="h-24 text-center text-muted-foreground">
                       No data available. Upload Excel files to view PnL calculations.
                     </TableCell>
                   </TableRow>
@@ -954,8 +954,7 @@ export default function PnLCalculator() {
                       </TableCell>
                       <TableCell className="font-medium">{row.login}</TableCell>
                       <TableCell>{row.name}</TableCell>
-                      <TableCell>{row.from}</TableCell>
-                      <TableCell>{row.to}</TableCell>
+                      <TableCell>{row.currency}</TableCell>
                       <TableCell>${row.startDateEquity.toLocaleString()}</TableCell>
                       <TableCell>${row.endDateEquity.toLocaleString()}</TableCell>
                       <TableCell>
@@ -982,6 +981,8 @@ export default function PnLCalculator() {
                       )}>
                         ${row.totalPnL.toLocaleString()}
                       </TableCell>
+                      <TableCell>{row.from}</TableCell>
+                      <TableCell>{row.to}</TableCell>
                     </TableRow>
                   ))
                 )}
