@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 interface PnLData {
   login: string;
   name: string;
+  currency: string;
   from: string;
   to: string;
   startDateEquity: number;
@@ -200,9 +201,12 @@ export default function PnLCalculator() {
         // Calculate Total PnL: (End Equity - Start Equity) - (Deposit - Withdrawal) - (End Credit - Start Credit)
         const totalPnL = (endDateEquity - startDateEquity) - (totalDeposits - totalWithdrawals) - (endDateCredit - startDateCredit);
         
+        const currency = endEquityRow?.Currency?.toString().trim() || startEquityRow?.Currency?.toString().trim() || 'USD';
+        
         return {
           login: login.toString(),
           name,
+          currency,
           from: startTime,
           to: endTime,
           startDateEquity,
@@ -267,15 +271,16 @@ export default function PnLCalculator() {
     const excelData = pnlData.map(row => ({
       'Login': row.login,
       'Name': row.name,
-      'From': row.from,
-      'To': row.to,
+      'Currency': row.currency,
       'Start Date Equity': row.startDateEquity,
       'End Date Equity': row.endDateEquity,
       'Total Deposits': row.totalDeposits,
       'Total Withdrawals': row.totalWithdrawals,
       'Start Date Credit': row.startDateCredit,
       'End Date Credit': row.endDateCredit,
-      'Total PnL': row.totalPnL
+      'Total PnL': row.totalPnL,
+      'From Date': row.from,
+      'To Date': row.to
     }));
 
     // Create workbook and worksheet
@@ -872,16 +877,10 @@ export default function PnLCalculator() {
                       <SortIcon column="name" />
                     </div>
                   </TableHead>
-                  <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSort('from')}>
+                  <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSort('currency')}>
                     <div className="flex items-center">
-                      From
-                      <SortIcon column="from" />
-                    </div>
-                  </TableHead>
-                  <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSort('to')}>
-                    <div className="flex items-center">
-                      To
-                      <SortIcon column="to" />
+                      Currency
+                      <SortIcon column="currency" />
                     </div>
                   </TableHead>
                   <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSort('startDateEquity')}>
@@ -926,12 +925,24 @@ export default function PnLCalculator() {
                       <SortIcon column="totalPnL" />
                     </div>
                   </TableHead>
+                  <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSort('from')}>
+                    <div className="flex items-center">
+                      From Date
+                      <SortIcon column="from" />
+                    </div>
+                  </TableHead>
+                  <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSort('to')}>
+                    <div className="flex items-center">
+                      To Date
+                      <SortIcon column="to" />
+                    </div>
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {paginatedData.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={12} className="h-24 text-center text-muted-foreground">
+                    <TableCell colSpan={13} className="h-24 text-center text-muted-foreground">
                       No data available. Upload Excel files to view PnL calculations.
                     </TableCell>
                   </TableRow>
@@ -943,8 +954,7 @@ export default function PnLCalculator() {
                       </TableCell>
                       <TableCell className="font-medium">{row.login}</TableCell>
                       <TableCell>{row.name}</TableCell>
-                      <TableCell>{row.from}</TableCell>
-                      <TableCell>{row.to}</TableCell>
+                      <TableCell>{row.currency}</TableCell>
                       <TableCell>${row.startDateEquity.toLocaleString()}</TableCell>
                       <TableCell>${row.endDateEquity.toLocaleString()}</TableCell>
                       <TableCell>
@@ -971,6 +981,8 @@ export default function PnLCalculator() {
                       )}>
                         ${row.totalPnL.toLocaleString()}
                       </TableCell>
+                      <TableCell>{row.from}</TableCell>
+                      <TableCell>{row.to}</TableCell>
                     </TableRow>
                   ))
                 )}
