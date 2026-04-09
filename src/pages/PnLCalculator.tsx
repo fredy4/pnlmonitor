@@ -58,7 +58,7 @@ export default function PnLCalculator() {
   const [modalTitle, setModalTitle] = useState("");
   
   // Sorting state
-  const [sortColumn, setSortColumn] = useState<keyof PnLData | null>(null);
+  const [sortColumn, setSortColumn] = useState<keyof PnLData | null>('login');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   
   // Pagination state
@@ -437,6 +437,13 @@ export default function PnLCalculator() {
       
       const aValue = a[sortColumn];
       const bValue = b[sortColumn];
+      
+      // Handle login column as numeric
+      if (sortColumn === 'login') {
+        const aNum = parseFloat(String(aValue)) || 0;
+        const bNum = parseFloat(String(bValue)) || 0;
+        return sortDirection === 'asc' ? aNum - bNum : bNum - aNum;
+      }
       
       // Handle numeric sorting
       if (typeof aValue === 'number' && typeof bValue === 'number') {
