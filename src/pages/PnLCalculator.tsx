@@ -130,14 +130,18 @@ export default function PnLCalculator() {
       console.log(`Deposits data processed: ${depositsData.length} entries`);
       
       // Store transaction data for modal display with improved mapping
-      const transactions: TransactionEntry[] = depositsData.map((row: any) => ({
-        login: row.Login?.toString() || '',
-        name: row.Name || '',
-        time: row.Time || row.Date || '',
-        comment: row.Comment || '',
-        amount: parseFloat(row.Amount) || 0,
-        currency: row.Currency || 'USD'
-      })).filter(t => t.login && t.amount !== 0); // Filter out invalid transactions
+      const transactions: TransactionEntry[] = depositsData.map((row: any) => {
+        const isUSC = row.Currency?.toString().trim().toUpperCase() === 'USC';
+        const divisor = isUSC ? 100 : 1;
+        return {
+          login: row.Login?.toString() || '',
+          name: row.Name || '',
+          time: row.Time || row.Date || '',
+          comment: row.Comment || '',
+          amount: (parseFloat(row.Amount) || 0) / divisor,
+          currency: row.Currency || 'USD'
+        };
+      }).filter(t => t.login && t.amount !== 0); // Filter out invalid transactions
       
       setTransactionData(transactions);
       console.log(`Transaction data stored: ${transactions.length} valid transactions`);
