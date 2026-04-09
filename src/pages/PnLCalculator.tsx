@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 interface PnLData {
   login: string;
   name: string;
+  currency: string;
   from: string;
   to: string;
   startDateEquity: number;
