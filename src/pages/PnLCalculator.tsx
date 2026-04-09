@@ -130,14 +130,18 @@ export default function PnLCalculator() {
       console.log(`Deposits data processed: ${depositsData.length} entries`);
       
       // Store transaction data for modal display with improved mapping
-      const transactions: TransactionEntry[] = depositsData.map((row: any) => ({
-        login: row.Login?.toString() || '',
-        name: row.Name || '',
-        time: row.Time || row.Date || '',
-        comment: row.Comment || '',
-        amount: parseFloat(row.Amount) || 0,
-        currency: row.Currency || 'USD'
-      })).filter(t => t.login && t.amount !== 0); // Filter out invalid transactions
+      const transactions: TransactionEntry[] = depositsData.map((row: any) => {
+        const isUSC = row.Currency?.toString().trim().toUpperCase() === 'USC';
+        const divisor = isUSC ? 100 : 1;
+        return {
+          login: row.Login?.toString() || '',
+          name: row.Name || '',
+          time: row.Time || row.Date || '',
+          comment: row.Comment || '',
+          amount: (parseFloat(row.Amount) || 0) / divisor,
+          currency: row.Currency || 'USD'
+        };
+      }).filter(t => t.login && t.amount !== 0); // Filter out invalid transactions
       
       setTransactionData(transactions);
       console.log(`Transaction data stored: ${transactions.length} valid transactions`);
@@ -160,26 +164,36 @@ export default function PnLCalculator() {
       const processedData: PnLData[] = uniqueLogins.map(login => {
         // Get start date equity and credit with time
         const startEquityRow = startEquityData.find((row: any) => row.Login?.toString() === login);
-        const startDateEquity = startEquityRow ? (parseFloat(startEquityRow.Equity) || 0) : 0;
-        const startDateCredit = startEquityRow ? (parseFloat(startEquityRow.Credit) || 0) : 0;
+        const startIsUSC = startEquityRow?.Currency?.toString().trim().toUpperCase() === 'USC';
+        const startDivisor = startIsUSC ? 100 : 1;
+        const startDateEquity = startEquityRow ? (parseFloat(startEquityRow.Equity) || 0) / startDivisor : 0;
+        const startDateCredit = startEquityRow ? (parseFloat(startEquityRow.Credit) || 0) / startDivisor : 0;
         const startTime = startEquityRow ? (startEquityRow.Time || '') : '';
         
         // Get end date equity and credit with time
         const endEquityRow = endEquityData.find((row: any) => row.Login?.toString() === login);
-        const endDateEquity = endEquityRow ? (parseFloat(endEquityRow.Equity) || 0) : 0;
-        const endDateCredit = endEquityRow ? (parseFloat(endEquityRow.Credit) || 0) : 0;
+        const endIsUSC = endEquityRow?.Currency?.toString().trim().toUpperCase() === 'USC';
+        const endDivisor = endIsUSC ? 100 : 1;
+        const endDateEquity = endEquityRow ? (parseFloat(endEquityRow.Equity) || 0) / endDivisor : 0;
+        const endDateCredit = endEquityRow ? (parseFloat(endEquityRow.Credit) || 0) / endDivisor : 0;
         const endTime = endEquityRow ? (endEquityRow.Time || '') : '';
         const name = endEquityRow ? (endEquityRow.Name || '') : '';
         
         // Calculate deposits and withdrawals with improved filtering
         const loginDepositsData = depositsData.filter((row: any) => row.Login?.toString() === login);
         const totalDeposits = loginDepositsData
-          .map((row: any) => parseFloat(row.Amount) || 0)
+          .map((row: any) => {
+            const isUSC = row.Currency?.toString().trim().toUpperCase() === 'USC';
+            return (parseFloat(row.Amount) || 0) / (isUSC ? 100 : 1);
+          })
           .filter(amount => amount > 0)
           .reduce((sum, amount) => sum + amount, 0);
         
         const totalWithdrawals = Math.abs(loginDepositsData
-          .map((row: any) => parseFloat(row.Amount) || 0)
+          .map((row: any) => {
+            const isUSC = row.Currency?.toString().trim().toUpperCase() === 'USC';
+            return (parseFloat(row.Amount) || 0) / (isUSC ? 100 : 1);
+          })
           .filter(amount => amount < 0)
           .reduce((sum, amount) => sum + amount, 0));
         
